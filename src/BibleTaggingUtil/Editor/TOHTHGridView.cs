@@ -96,7 +96,7 @@ namespace BibleTaggingUtil.Editor
                         if (e.RowIndex == altStrongsRow)
                         {
                             string[] strongs = new string[] { this.Rows[rowIndex].Cells[e.ColumnIndex].Value.ToString() };
-                            string[] morphs = new string[] { this.Rows[morphRow].Cells[e.ColumnIndex].Value.ToString() };
+                            List<MorphologyTag> morphs = new List<MorphologyTag> {new MorphologyTag("", this.Rows[morphRow].Cells[e.ColumnIndex].Value.ToString())};
                             tag = new StrongsCluster(strongs, morphs);
                         }
                         else
@@ -153,7 +153,7 @@ namespace BibleTaggingUtil.Editor
             List<string> hebrew = new List<string>();
             List<string> transliteration = new List<string>();
             List<StrongsCluster> tags = new List<StrongsCluster>();
-            List<string> morphology = new List<string>();
+            List<MorphologyTag> morphology = new List<MorphologyTag>();
             List<string> rootStrongs = new List<string>();
             List<string> wordType = new List<string>();
             List<string> altVerseNumber = new List<string>();
@@ -172,7 +172,7 @@ namespace BibleTaggingUtil.Editor
                 wordType.Add("TYP");            // Type L=Leningrad text; Q=Qere scribal corrections; K=original text; R=Restored text
                 lexicalForm.Add("LEX");         // lexical form in Heberew (from Expanded Strong tags: H9003=ב=in/{H7225G=רֵאשִׁית=: beginning»first:1_beginning}) 
                 gloss.Add("GLS");               // English gloss (from Expanded Strong tags: H9003=ב=in/{H7225G=רֵאשִׁית=: beginning»first:1_beginning})
-                morphology.Add("GMR");          // Grammar HR/Ncfsa
+                morphology.Add(new MorphologyTag("", "GMR"));          // Grammar HR/Ncfsa
                 meaningVar.Add("VAR");          // Meaning Variants
                 transliteration.Add("XLT");     // Transliteration be./re.Shit
                 altStrongs.Add("A_S");          // Alternative Strong
@@ -208,7 +208,7 @@ namespace BibleTaggingUtil.Editor
                         Tracing.TraceInfo(name, $"Processing word {i + 1}/{verseWords.Count}: {verseWord.Hebrew} without sub-word expansion");
                         words.Add(verseWord.Word);
                         hebrew.Add(verseWord.Hebrew);
-                        morphology.Add(verseWord.Morphology);
+                        morphology.Add(new MorphologyTag("", verseWord.Morphology.ToString()));
                         transliteration.Add(verseWord.Transliteration);
                         rootStrongs.Add(verseWord.RootStrong);
                         altStrongs.Add(verseWord.AltStrongs);
@@ -435,7 +435,7 @@ namespace BibleTaggingUtil.Editor
                     List<string> wordType,
                     List<string> lexicalForm,
                     List<string> gloss,
-                    List<string> morphology,
+                    List<MorphologyTag> morphology,
                     //int morphRow = 7;
                     List<string> meaningVar,
                     List<string> transliteration,
@@ -485,6 +485,13 @@ namespace BibleTaggingUtil.Editor
 
         protected override void OnCellFormatting(DataGridViewCellFormattingEventArgs e)
         {
+            // 1. let us find out if this is a NT verse or an OT verse
+            // by looking at the second row, first column whether "GRK" or "HEB"
+            bool isOT = this.Rows.Count > 2 && this[0, 2].Value.ToString() == "HEB"? true : false;
+
+            // 2. check if ExtendedTaggingOT is enabled
+            bool extendedTaggingOT = Properties.ReferenceBibles.Default.ExtendedTaggingOT;
+
             //if (this.Rows.Count > 1 && this[0, 1].Value.ToString() == "GRK" )
             {
                 if (this[0, e.RowIndex].Value.ToString() == "GMR")
@@ -492,6 +499,7 @@ namespace BibleTaggingUtil.Editor
                     for (int i = 1; i < this.ColumnCount; i++)
                     {
                         DataGridViewCell cell = this.Rows[e.RowIndex].Cells[i];
+                        
                         cell.ToolTipText = GetMorphologyDetails(this[0, 1].Value.ToString(), cell.Value.ToString());
                     }
                 }
@@ -593,7 +601,7 @@ namespace BibleTaggingUtil.Editor
                     conjoin.Add(verseWord.ConjoinWord);
                     dictForm.Add(verseWord.DictForm);
                     dictGloss.Add(verseWord.DictGloss);
-                    morphology.Add(verseWord.Morphology);
+                    morphology.Add(verseWord.Morphology.ToString());
                     transliteration.Add(verseWord.Transliteration);
                     rootStrongs.Add(verseWord.RootStrong);
                     altStrongs.Add(verseWord.AltStrongs);

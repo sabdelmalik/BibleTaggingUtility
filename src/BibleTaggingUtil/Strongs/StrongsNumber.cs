@@ -32,9 +32,9 @@ namespace BibleTaggingUtil.Strongs
 
         private string occurance;
 
-        public string Morph { get; set; }
+        public MorphologyTag Morph { get; set; }
 
-        public StrongsNumber(string st, string morph) : this(st)
+        public StrongsNumber(string st, MorphologyTag morph) : this(st)
         {
             Morph = morph;
         }

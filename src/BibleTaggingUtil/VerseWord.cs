@@ -14,13 +14,13 @@ namespace BibleTaggingUtil
     public class VerseWord : ICloneable
     {
         public readonly List<TahotSubWord> TahotSubWords = new List<TahotSubWord>();
-        public VerseWord(string ancientWord, 
-            string english, 
-            StrongsCluster strong,  
-            StrongsCluster dStrong, 
-            string transliteration, 
-            string reference, 
-            string morphology = "", 
+        public VerseWord(string ancientWord,
+            string english,
+            StrongsCluster strong,
+            StrongsCluster dStrong,
+            string transliteration,
+            string reference,
+            MorphologyTag morphology = null,
             string rootStrong = "", 
             string wordType = "", 
             string altVerseNumber = "", 
@@ -47,7 +47,7 @@ namespace BibleTaggingUtil
             this.Strong = strong;
             this.dStrong = dStrong;
             RootStrong = rootStrong;
-            Morphology = morphology;
+            Morphology = morphology == null? new MorphologyTag("","") : morphology;
             if (this.Testament == BibleTestament.NT)
             {
                 if (Strong.Strongs.Count == 1)
@@ -103,8 +103,9 @@ namespace BibleTaggingUtil
                     //this.RootStrong = match.Groups[4].Value;
                     //this.Morphology = match.Groups[5].Value;
                     this.RootStrong = string.Empty;
-                    this.Morphology = string.Empty;
+                    this.Morphology = new MorphologyTag("","");
                     string[] strongMorphs = match.Groups[4].Value.Split('+');
+                    string tempMorph = string.Empty;
                     foreach (string strongMorph in strongMorphs)
                     {
                         string[] parts = strongMorph.Trim().Split('=');
@@ -115,10 +116,10 @@ namespace BibleTaggingUtil
                             temp = temp.Substring(last);
                         }
                         RootStrong += temp + " ";
-                        Morphology += parts[1] + "/";
+                        tempMorph += parts[1] + "/";
                     }
                     RootStrong = RootStrong.Trim();
-                    Morphology = Morphology.Trim('/');
+                    Morphology = new MorphologyTag("",tempMorph.Trim('/'));
 
                     this.DictForm = this.Greek;
                     this.DictGloss = this.Word;
@@ -150,10 +151,11 @@ namespace BibleTaggingUtil
                 }
                 string[] lexicalForms = DictForm.Split(';');
                 string[] glosses = DictGloss.Split(';');
-                string[] morphs = morphology.Split('/');
+                List<MorphologyTag> morphs = GetMorphologyTags(Morphology.ToString());
+                //string[] morphs = morphology.Split('/');
                 string[] transliterations = transliteration.Split(';');
                 string[] rootStrongs = rootStrong.Split(';');
-                string[][] arrays = { englishWords, hebrewWords, lexicalForms, glosses, morphs, transliterations, rootStrongs};
+                string[][] arrays = { englishWords, hebrewWords, lexicalForms, glosses, morphs.Select(m => m.Morphology).ToArray(), transliterations, rootStrongs};
                 bool allSameLength = arrays.All(a => a.Length == arrays[0].Length);
                 if(!allSameLength)
                 {
@@ -181,9 +183,7 @@ namespace BibleTaggingUtil
                         }
                         root = strg;
                     }
-                    string morph = morphs[i].Replace("{", "").Replace("}", "");
-                    if (i == 0 && morph.StartsWith('H') && morph.Length >1)
-                        morph = morph.Substring(1);
+                    MorphologyTag morph = morphs[i];
                     TahotSubWords.Add(new TahotSubWord(
                         englishWords[i].Replace("{", "").Replace("}", ""),
                         hebrewWords[i].Replace("{", "").Replace("}", ""),
@@ -197,7 +197,7 @@ namespace BibleTaggingUtil
                         transliterations[i].Replace("{", "").Replace("}", ""),
                         altStrongs,
                         strg,
-                        new StrongsCluster(new string[] { strg }, new string[] { morph }),
+                        new StrongsCluster(new string[] { strg }, new List<MorphologyTag> {new MorphologyTag("", morph.Morphology) }),
                         isRoot
                     ));
                 }
@@ -214,7 +214,7 @@ namespace BibleTaggingUtil
                         if (!subWord.IsRoot)
                         {
                             subWord.RootStrongs += "-" + root;
-                            subWord.Tag = new StrongsCluster(new string[] { subWord.RootStrongs }, new string[] { subWord.Morphology });
+                            subWord.Tag = new StrongsCluster(new string[] { subWord.RootStrongs }, new List<MorphologyTag> { new MorphologyTag("", subWord.Morphology.Morphology) });
                         }
                     }
                 }
@@ -222,6 +222,32 @@ namespace BibleTaggingUtil
 
         }
 
+        public List<MorphologyTag> GetMorphologyTags(string morphology)
+        {
+            List<MorphologyTag> tags = new List<MorphologyTag>();
+            string[] morphs = morphology.Split('/');
+            // the first morf has the language prefix G or H or A,
+            // we need to remove it from the first morph and use it for all morphs
+            string lang = string.Empty;
+            if (morphs.Length > 0)
+            {
+                string firstMorph = morphs[0];
+                if (firstMorph.Length > 1 && (firstMorph[0] == 'G' || firstMorph[0] == 'H' || firstMorph[0] == 'A'))
+                {
+                    lang = firstMorph[0].ToString();
+                    morphs[0] = firstMorph.Substring(1);
+                }
+            }
+            // now create the MorphologyTag objects
+            foreach (string morph in morphs)
+            {
+                if (!string.IsNullOrEmpty(morph))
+                {
+                    tags.Add(new MorphologyTag(lang, morph.Replace("{", "").Replace("}", "")));
+                }
+            }
+            return tags;
+        }
         public VerseWord(string word, StrongsCluster strong, string reference)
         {
             this.Reference = reference;
@@ -297,7 +323,7 @@ namespace BibleTaggingUtil
         public int WordIndex { get; set; }
         public string Transliteration { get; private set; }
         public string Reference { get; private set; }
-        public string Morphology { get; private set; }
+        public MorphologyTag Morphology { get; private set; }
         public string RootStrong { get; private set; }
         public string WordType { get; private set; }
         public bool VarUsed { get; private set; }
@@ -352,7 +378,7 @@ namespace BibleTaggingUtil
                                 strongStr += string.Format(" strong:{0}", number.ToStringD());
                             else
                                 strongStr += string.Format(" strong:{0}", number.ToStringS());
-                            if(!string.IsNullOrEmpty(number.Morph))
+                            if(!string.IsNullOrEmpty(number.Morph.ToString()))
                                 morphStr += $" {number.Morph}";
                         }
                     }

@@ -394,7 +394,7 @@ namespace BibleTaggingUtil.TranslationTags
                                 {
                                     arabic2HebrewMap[i] = new List<int> { hw.WordIndex };
                                 }
-                                OriginalWordDetails wd = new OriginalWordDetails(hw.RootStrong, hw.Morphology, hw.Hebrew, hw.WordIndex, hw.Transliteration, hw.Word, hw.WordNumber, hw.WordType, hw.AltVerseNumber, hw.Reference, hw.DictForm, hw.DictGloss);
+                                OriginalWordDetails wd = new OriginalWordDetails(hw.RootStrong, hw.Morphology.ToString(), hw.Hebrew, hw.WordIndex, hw.Transliteration, hw.Word, hw.WordNumber, hw.WordType, hw.AltVerseNumber, hw.Reference, hw.DictForm, hw.DictGloss);
                                 ow.Add(wd);
                             }
                         }
@@ -528,7 +528,7 @@ namespace BibleTaggingUtil.TranslationTags
                         }
                         VerseWord hw = hebrewVerse[hIndex[0]];
                         List<OriginalWordDetails> ow = new List<OriginalWordDetails>();
-                        ow.Add(new OriginalWordDetails(hw.RootStrong, hw.Morphology, hw.Hebrew, hw.WordIndex, hw.Transliteration, hw.Word, hw.WordNumber, hw.WordType, hw.AltVerseNumber, hw.Reference));
+                        ow.Add(new OriginalWordDetails(hw.RootStrong, hw.Morphology.ToString(), hw.Hebrew, hw.WordIndex, hw.Transliteration, hw.Word, hw.WordNumber, hw.WordType, hw.AltVerseNumber, hw.Reference));
                         updatedVerse.Add(new TranslatorWord(string.Empty, ow));
 
                     }

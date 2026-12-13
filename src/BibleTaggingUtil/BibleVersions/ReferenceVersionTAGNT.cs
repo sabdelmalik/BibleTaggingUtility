@@ -271,7 +271,7 @@ namespace BibleTaggingUtil.BibleVersions
                     {
                         meaningVar = string.Empty;
                     }
-                    bible[currentVerseRef][wordNumber] = new VerseWord(greek, english, new StrongsCluster(strongsList), new StrongsCluster(dStrongsList.ToArray()), transliteration, currentVerseRef, grammar, dStrong, wordType, altVerseNum, wordNum, meaningVar: meaningVar, dictForm:dictForm,dictGloss:dictGloss, altStrongs:altStrongs, conjoin:conjoinWord);
+                    bible[currentVerseRef][wordNumber] = new VerseWord(greek, english, new StrongsCluster(strongsList), new StrongsCluster(dStrongsList.ToArray()), transliteration, currentVerseRef, new MorphologyTag("", grammar), dStrong, wordType, altVerseNum, wordNum, meaningVar: meaningVar, dictForm:dictForm,dictGloss:dictGloss, altStrongs:altStrongs, conjoin:conjoinWord);
                 }
                 else // not a word line
                     return;

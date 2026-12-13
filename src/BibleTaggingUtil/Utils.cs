@@ -111,8 +111,6 @@ namespace BibleTaggingUtil
                 }
             }
 
-
-
             return result;
         }
 

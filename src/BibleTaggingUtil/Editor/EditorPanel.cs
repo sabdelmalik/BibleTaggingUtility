@@ -718,13 +718,13 @@ namespace BibleTaggingUtil.Editor
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="tag"></param>
-        private void DgvTarget_RefernceHighlightRequest(object sender, StrongsCluster tag, bool firstHalf)
+        private void DgvTarget_RefernceHighlightRequest(object sender, StrongsCluster tag, StrongsCluster prevTag, StrongsCluster nextTag, bool firstHalf)
         {
             new Thread(() =>
             {
                 try
                 {
-                    SelectReferenceTags(tag, firstHalf);
+                    SelectReferenceTags(tag, prevTag, nextTag, firstHalf);
                 }
                 catch (Exception ex)
                 {
@@ -739,7 +739,7 @@ namespace BibleTaggingUtil.Editor
             {
                 try
                 {
-                    SelectTargetTags(tag, firstHalf);
+                    SelectTargetTags(tag, prevTag, nextTag,firstHalf);
                 }
                 catch (Exception ex)
                 {
@@ -755,11 +755,11 @@ namespace BibleTaggingUtil.Editor
         /// 
         /// </summary>
         /// <param name="tag"></param>
-        private void SelectReferenceTags(StrongsCluster tag, bool firstHalf)
+        private void SelectReferenceTags(StrongsCluster tag, StrongsCluster prevTag, StrongsCluster nextTag, bool firstHalf)
         {
             if (InvokeRequired)
             {
-                Action safeWrite = delegate { SelectReferenceTags(tag, firstHalf); };
+                Action safeWrite = delegate { SelectReferenceTags(tag, prevTag, nextTag, firstHalf); };
                 Invoke(safeWrite);
             }
             else
@@ -771,8 +771,8 @@ namespace BibleTaggingUtil.Editor
 
                     if (string.IsNullOrEmpty(tag.ToString()))
                     {
-                        SetHighlightedCell(dgvTOTHT, null, null, firstHalf);
-                        SetHighlightedCell(dgvTopVersion, null, null, firstHalf);
+                        SetHighlightedCell(dgvTOTHT, null, null, null, null, firstHalf);
+                        SetHighlightedCell(dgvTopVersion, null, null, null, null, firstHalf);
                         return;
                     }
 
@@ -781,8 +781,10 @@ namespace BibleTaggingUtil.Editor
                     string[] tags1 = tag.ToString().Split(' ');   // dStrong + position   new string[tags.Length];
                     string[] tags2 = tag.ToStringS().Split(' ');  // sStrong new string[tags.Length];
 
-                    SetHighlightedCell(dgvTOTHT, tags1, tags2, firstHalf);
-                    SetHighlightedCell(dgvTopVersion, tags1, tags2, firstHalf);
+                    string next = nextTag is not null? nextTag.ToString(): null;
+                    string prev = prevTag is not null? prevTag.ToString(): null;   
+                    SetHighlightedCell(dgvTOTHT, tags1, tags2, prev, next, firstHalf);
+                    SetHighlightedCell(dgvTopVersion, tags1, tags2, prev, next, firstHalf);
 
                 }
                 catch (Exception ex)
@@ -793,11 +795,11 @@ namespace BibleTaggingUtil.Editor
                 }
             }
         }
-        private void SelectTargetTags(StrongsCluster tag, bool firstHalf)
+        private void SelectTargetTags(StrongsCluster tag, StrongsCluster prevTag, StrongsCluster nextTag, bool firstHalf)
         {
             if (InvokeRequired)
             {
-                Action safeWrite = delegate { SelectTargetTags(tag, firstHalf); };
+                Action safeWrite = delegate { SelectTargetTags(tag, prevTag, nextTag, firstHalf); };
                 Invoke(safeWrite);
             }
             else
@@ -808,7 +810,7 @@ namespace BibleTaggingUtil.Editor
                     {
                         if (string.IsNullOrEmpty(tag.ToString()))
                         {
-                            SetHighlightedCell(dgvTarget, null, null, firstHalf);
+                            SetHighlightedCell(dgvTarget, null, null, null, null, firstHalf);
                             return;
                         }
 
@@ -827,7 +829,10 @@ namespace BibleTaggingUtil.Editor
                                                         //tags2[i] = tags2[i].Remove(1, 1);
                                                 }
                         */
-                        SetHighlightedCell(dgvTarget, tags1, tags2, firstHalf);
+                        SetHighlightedCell(dgvTarget, tags1, tags2,
+                            nextTag is not null? nextTag.ToString(): null,
+                            prevTag is not null? prevTag.ToString(): null,
+                            firstHalf);
                     }
                 }
                 catch (Exception ex)
@@ -839,7 +844,7 @@ namespace BibleTaggingUtil.Editor
             }
         }
 
-        private void SetHighlightedCell(DataGridView dgv, string[] tags1, string[] tags2, bool firstHalf)
+        private void SetHighlightedCell(DataGridView dgv, string[] tags1, string[] tags2, string prevTag, string nextTag, bool firstHalf)
         {
             int count = dgv.ColumnCount;
             int tagsRow = dgv.RowCount - 1;
@@ -857,12 +862,22 @@ namespace BibleTaggingUtil.Editor
             // first try with dStrong + position
             if (!checkBsStrongHighlight.Checked)  // checked if we need to use only sStrong
             {
-                cells = GetCellsToHighlight(dgv, tags1);
+                cells = GetCellsToHighlight(dgv, tags1, prevTag, nextTag);
+                if(cells.Count == 0)
+                {
+                    // Now try without prev and next tags
+                    cells = GetCellsToHighlight(dgv, tags1, null, null);
+                }
             }
             if (cells.Count == 0)
             {
                 // Now try with sStrong
-                cells = GetCellsToHighlight(dgv, tags2);
+                cells = GetCellsToHighlight(dgv, tags2, prevTag, nextTag);
+                if (cells.Count == 0)
+                {
+                    // Now try without prev and next tags
+                    cells = GetCellsToHighlight(dgv, tags2, null, null);
+                }
             }
 
             if (cells.Count == 1)
@@ -957,7 +972,7 @@ namespace BibleTaggingUtil.Editor
         }
 
 
-        private List<int> GetCellsToHighlight(DataGridView dgv, string[] tags)
+        private List<int> GetCellsToHighlight(DataGridView dgv, string[] tags, string prevTag, string nextTag)
         {
             List<int> cells = new List<int>();
             int count = dgv.ColumnCount;
@@ -965,6 +980,28 @@ namespace BibleTaggingUtil.Editor
             int selectedCellColumn = -1;
             if (dgv == dgvTarget)
                 selectedCellColumn = dgvTarget.SelectedCells[0].ColumnIndex;
+
+            bool isHebrewExtended = false;
+            int stgRow = -1;
+            int gmrRow = -1;
+            // if dgv == dgvTOTHT and ExtendedTaggingOT is true, and the language is Hebrew.
+            // we needto find the row for STG and the row for GMR from column 0
+            if(dgv == dgvTOTHT && 
+               Properties.ReferenceBibles.Default.ExtendedTaggingOT &&
+               dgv.Rows.Count > 2 &&
+               dgv.Rows[1].Cells[0].Value.ToString() == "HEB")
+            {
+                for (int i = 0; i < dgv.RowCount; i++)
+                {
+                    string cellValue = dgv.Rows[i].Cells[0].Value?.ToString() ?? "";
+                    if (cellValue == "STG")
+                        stgRow = i;
+                    else if (cellValue == "GMR")
+                        gmrRow = i;
+                }
+                if (stgRow >= 0 && gmrRow >= 0)
+                    isHebrewExtended = true;
+            }
 
             for (int i = 0; i < count; i++)
             {
@@ -986,7 +1023,54 @@ namespace BibleTaggingUtil.Editor
                     {
                         if (refTag.ToString().Contains(tags[j]))
                         {
-                            cells.Add(i);
+                            if (isHebrewExtended && (stgRow >= 0 && gmrRow >= 0))
+                            {
+                                // 1. get the STG and GMR values for this column
+                                // 2. if grammar does not start with HS, or nextTag is not null, then simply add this column to the list of cells to highlight
+                                // 3. if grammar Starts with HS,
+                                //    then get the Strongs Number after the dash in STG
+                                // 4. then only if nextTag is the same as Strongs Number in STG,
+                                //    then add the this column to the list of cells to highlight
+                                string stgValue = dgv.Rows[stgRow].Cells[i].Value?.ToString() ?? "";
+                                string gmrValue = dgv.Rows[gmrRow].Cells[i].Value?.ToString() ?? "";
+                                if (!gmrValue.StartsWith("HS") || string.IsNullOrEmpty(nextTag))
+                                {
+                                    cells.Add(i);
+                                }
+                                else
+                                {
+                                    // get the Strongs Number after the dash in STG
+                                    string stgStrong = "";
+                                    int dashIndex = stgValue.IndexOf('-');
+                                    if (dashIndex >= 0 && dashIndex < stgValue.Length - 1)
+                                        stgStrong = stgValue.Substring(dashIndex + 1);
+                                    else
+                                    {
+                                        // if there is no dash, then we just add the cell to the list of cells to highlight
+                                        cells.Add(i);
+                                        continue;
+                                    }
+                                    // if the last character of stgStrong is a letter, then we remove it
+                                    if (char.IsLetter(nextTag[^1]))
+                                        nextTag = nextTag.Substring(0, nextTag.Length - 1);
+
+                                    if (!string.IsNullOrEmpty(nextTag) && stgStrong.Contains(nextTag))
+                                    {
+                                        cells.Add(i);
+                                        continue;
+                                    }
+                                    else if (!string.IsNullOrEmpty(prevTag) && stgStrong.Contains(prevTag))
+                                    {
+                                        cells.Add(i);
+                                        continue;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                cells.Add(i);
+                                continue;
+                            }
                         }
                     }
                 }
@@ -1298,7 +1382,7 @@ namespace BibleTaggingUtil.Editor
             {
                 try
                 {
-                    dgvTarget.FireRefernceHighlightRequest((StrongsCluster)dgvTarget.SelectedCells[0].Value);
+                    dgvTarget.FireRefernceHighlightRequest((StrongsCluster)dgvTarget.SelectedCells[0].Value, null, null);
                 }
                 catch { }
             }

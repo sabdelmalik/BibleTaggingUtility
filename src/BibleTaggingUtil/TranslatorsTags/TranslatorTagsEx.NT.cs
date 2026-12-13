@@ -312,7 +312,7 @@ namespace BibleTaggingUtil.TranslationTags
                                 {
                                     target2GreekMap[i] = new List<int> { gw.WordIndex };
                                 }
-                                OriginalWordDetails wd = new OriginalWordDetails(gw.RootStrong, gw.Morphology, gw.Greek, gw.WordIndex, gw.Transliteration, gw.Word, gw.WordNumber, gw.WordType, gw.AltVerseNumber, gw.Reference,dictForm:gw.DictForm, dictGloss:gw.DictGloss);
+                                OriginalWordDetails wd = new OriginalWordDetails(gw.RootStrong, gw.Morphology.ToString(), gw.Greek, gw.WordIndex, gw.Transliteration, gw.Word, gw.WordNumber, gw.WordType, gw.AltVerseNumber, gw.Reference,dictForm:gw.DictForm, dictGloss:gw.DictGloss);
                                 bool add = true;
                                 if(ow.Count > 0)
                                 {
@@ -460,7 +460,7 @@ namespace BibleTaggingUtil.TranslationTags
                         }
                         VerseWord gw = greekVerse[hIndex[0]];
                         List<OriginalWordDetails> ow = new List<OriginalWordDetails>();
-                        ow.Add(new OriginalWordDetails(gw.RootStrong, gw.Morphology, gw.Greek, gw.WordIndex, gw.Transliteration, gw.Word, gw.WordNumber, gw.WordType, gw.AltVerseNumber, gw.Reference));
+                        ow.Add(new OriginalWordDetails(gw.RootStrong, gw.Morphology.ToString(), gw.Greek, gw.WordIndex, gw.Transliteration, gw.Word, gw.WordNumber, gw.WordType, gw.AltVerseNumber, gw.Reference));
                         updatedVerse.Add(new TranslatorWord(string.Empty, ow));
 
                     }

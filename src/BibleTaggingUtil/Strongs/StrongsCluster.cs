@@ -26,7 +26,7 @@ namespace BibleTaggingUtil.Strongs
             }
         }
 
-        public StrongsCluster(List<string> strongsNums, List<string> morph)
+        public StrongsCluster(List<string> strongsNums, List<MorphologyTag> morph)
         {
             strongs = new List<StrongsNumber>();
             if (morph.Count == strongsNums.Count)
@@ -55,10 +55,10 @@ namespace BibleTaggingUtil.Strongs
             }
         }
 
-        public StrongsCluster(string[] strongsNums, string[] morphs)
+        public StrongsCluster(string[] strongsNums, List<MorphologyTag> morphs)
         {
             strongs = new List<StrongsNumber>();
-            bool includeMorphs = strongsNums.Length == morphs.Length;
+            bool includeMorphs = strongsNums.Length == morphs.Count;
             for (int i = 0; i < strongsNums.Length; i++)
             {
                     if (includeMorphs)
@@ -194,7 +194,7 @@ namespace BibleTaggingUtil.Strongs
             for (int i=0;  i < strongs.Count; i++)
             {
                 StrongsNumber num = strongs[i];
-                if (Properties.TargetBibles.Default.SaveMorphology && !string.IsNullOrEmpty(num.Morph))
+                if (Properties.TargetBibles.Default.SaveMorphology && num.Morph!= null &&!string.IsNullOrEmpty(num.Morph.ToString()))
                 {
                     result += $"<{num.ToString()}={num.Morph}> ";
                 }
@@ -252,7 +252,10 @@ namespace BibleTaggingUtil.Strongs
 
             foreach (StrongsNumber num in strongs)
             {
-                result += num.Morph + " ";
+                if (num.Morph != null)
+                {
+                    result += num.Morph.ToString() + " ";
+                }
             }
 
             return result.Trim();

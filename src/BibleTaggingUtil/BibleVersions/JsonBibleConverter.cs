@@ -102,7 +102,7 @@ namespace BibleTaggingUtil.BibleVersions
                     string? greek = (string)verseWord["Greek"];
                     string? xlit = (string)verseWord["Transliteration"];
                     
-                    VerseWord theWord = new VerseWord(isHebrew ? hebrew : greek, word, new StrongsCluster(strongs), new StrongsCluster(strongs), xlit, reference, morf);
+                    VerseWord theWord = new VerseWord(isHebrew ? hebrew : greek, word, new StrongsCluster(strongs), new StrongsCluster(strongs), xlit, reference, new MorphologyTag("", morf));
                     theVerse[wordIndex++] = theWord;
                 }
                 bible[currentReference] = theVerse;
@@ -155,7 +155,7 @@ namespace BibleTaggingUtil.BibleVersions
             writer.WriteStringValue(verseWord.Reference);
 
             writer.WritePropertyName(nameof(verseWord.Morphology));
-            writer.WriteStringValue(verseWord.Morphology);
+            writer.WriteStringValue(verseWord.Morphology.ToString());
 
             writer.WritePropertyName(nameof(verseWord.Word));
             writer.WriteStringValue(verseWord.Word);

@@ -58,7 +58,7 @@ namespace BibleTaggingUtil.BibleVersions
                         string word = match.Groups[1].Value;
                         string strongsTag = match.Groups[2].Value;
                         List<string> strongs = new List<string>();
-                        List<string> morph = new List<string>();
+                        List<MorphologyTag> morph = new List<MorphologyTag>();
                         // do we have morphology? i.e. do we have = in the strongs?
                         if (strongsTag.Contains('='))
                         {
@@ -71,7 +71,7 @@ namespace BibleTaggingUtil.BibleVersions
                             {
                                 strongs.Add(m.Groups[1].Value.Trim());
                                 if (m.Groups.Count > 2)
-                                    morph.Add(m.Groups[2].Value.Trim());
+                                    morph.Add(new MorphologyTag("", m.Groups[2].Value.Trim()));
                             }
                         }
                         else

@@ -254,7 +254,7 @@ namespace BibleTaggingUtil.Editor
                     this.CurrentCell = this[firstMergeIndex, Rows.Count - 1];
                     CenterSelectedColumn(firstMergeIndex);
                     if (!string.IsNullOrEmpty(((StrongsCluster)this[firstMergeIndex, Rows.Count - 1].Value).ToString()))
-                        FireRefernceHighlightRequest((StrongsCluster)this[firstMergeIndex, Rows.Count - 1].Value);
+                        FireRefernceHighlightRequest((StrongsCluster)this[firstMergeIndex, Rows.Count - 1].Value, null, null);
                     FireVerseViewChanged();
                 }
                 else if (e.ClickedItem.Text == SWAP_CONTEXT_MENU)
@@ -280,7 +280,7 @@ namespace BibleTaggingUtil.Editor
                     this.CurrentCell = this[firstSwapIndex, Rows.Count - 1];
                     CenterSelectedColumn(firstSwapIndex);
                     if (!string.IsNullOrEmpty(((StrongsCluster)this[firstSwapIndex, Rows.Count - 1].Value).ToString()))
-                        FireRefernceHighlightRequest((StrongsCluster)this[firstSwapIndex, Rows.Count - 1].Value);
+                        FireRefernceHighlightRequest((StrongsCluster)this[firstSwapIndex, Rows.Count - 1].Value, null, null);
                     FireVerseViewChanged();
                 }
                 else if (e.ClickedItem.Text == SPLIT_CONTEXT_MENU)
@@ -305,7 +305,7 @@ namespace BibleTaggingUtil.Editor
                     this.CurrentCell = this[splitIndex, Rows.Count - 1];
                     CenterSelectedColumn(splitIndex);
                     if (!string.IsNullOrEmpty(((StrongsCluster)this[splitIndex, Rows.Count - 1].Value).ToString()))
-                        FireRefernceHighlightRequest((StrongsCluster)this[splitIndex, Rows.Count - 1].Value);
+                        FireRefernceHighlightRequest((StrongsCluster)this[splitIndex, Rows.Count - 1].Value, null, null);
                     FireVerseViewChanged();
                 }
                 else if (e.ClickedItem.Text == DELETE_CONTEXT_MENU)
@@ -355,7 +355,7 @@ namespace BibleTaggingUtil.Editor
 
                     this[col, Rows.Count - 1].Selected = true;
                     this.CurrentCell = this[col, Rows.Count - 1];
-                    FireRefernceHighlightRequest((StrongsCluster)this[col, Rows.Count - 1].Value);
+                    FireRefernceHighlightRequest((StrongsCluster)this[col, Rows.Count - 1].Value, null, null);
                     FireVerseViewChanged();
                 }
             }
@@ -454,10 +454,14 @@ namespace BibleTaggingUtil.Editor
 
                 GridAncientWord[] ancientWords = null;
                 GridAncientMeaning[] ancientMeanings = null;
+                GridAncientMorphology[] ancientMorphologies = null;
+
                 if (verse.AncientVerse != null)
                 {
                     ancientWords = new GridAncientWord[verse.Count];
                     ancientMeanings = new GridAncientMeaning[verse.Count];
+                    if (Properties.TargetBibles.Default.ShowAncientMorphology)
+                        ancientMorphologies = new GridAncientMorphology[verse.Count];
                 }
 
                 oldTestament = (verse[0].Testament == BibleTestament.OT);
@@ -501,6 +505,7 @@ namespace BibleTaggingUtil.Editor
                             //VerseWord aw = verse.AncientVerse.GetWordFromStrong(verseTags[i]);
                             ancientWords[i] = new GridAncientWord(aw, oldTestament, verse.AncientVerse);
                             ancientMeanings[i] = new GridAncientMeaning(aw, oldTestament, verse.AncientVerse);
+                            ancientMorphologies[i] = new GridAncientMorphology(aw, oldTestament, verse.AncientVerse);
                         }
                         else
                         {
@@ -513,6 +518,7 @@ namespace BibleTaggingUtil.Editor
                             //VerseWord aw = verse.AncientVerse.GetWordFromStrong(verseTags[i]);
                             ancientWords[i] = new GridAncientWord(aw, oldTestament, verse.AncientVerse);
                             ancientMeanings[i] = new GridAncientMeaning(aw, oldTestament, verse.AncientVerse);
+                            ancientMorphologies[i] = new GridAncientMorphology(aw, oldTestament, verse.AncientVerse);
                         }
                     }
                 }
@@ -550,8 +556,8 @@ namespace BibleTaggingUtil.Editor
                     this.Rows.Add(ancientWords);
 
 
-                if (Properties.TargetBibles.Default.ShowAncientMorphology && verseMorphs is not null && verseMorphs.Length != 0)
-                    this.Rows.Add(verseMorphs);
+                if (Properties.TargetBibles.Default.ShowAncientMorphology && ancientMorphologies is not null && ancientMorphologies.Length != 0)
+                    this.Rows.Add(ancientMorphologies); // verseMorphs);
 
                 this.Rows.Add(wordNumber);
 
@@ -737,7 +743,7 @@ namespace BibleTaggingUtil.Editor
                 this.CurrentCell = this[0, tRow];
 
                 if (!string.IsNullOrEmpty(((StrongsCluster)this[0, tRow].Value).ToString()))
-                    FireRefernceHighlightRequest((StrongsCluster)this[0, tRow].Value);
+                    FireRefernceHighlightRequest((StrongsCluster)this[0, tRow].Value, null, null);
                 //this.Rows[tRow].ReadOnly = true;
             }
             catch (Exception ex)
@@ -912,7 +918,7 @@ namespace BibleTaggingUtil.Editor
 
                     this[e.ColumnIndex, e.RowIndex].Value = newValue;
 
-                    FireRefernceHighlightRequest(newValue);
+                    FireRefernceHighlightRequest(newValue, null, null);
 
                     //SaveVerse(CurrentVerseReferece);
                     FireVerseViewChanged();
@@ -958,7 +964,15 @@ namespace BibleTaggingUtil.Editor
                     this.ClearSelection();
                     this[e.ColumnIndex, e.RowIndex].Selected = true;
                 }
-                FireRefernceHighlightRequest((StrongsCluster)this.Rows[Rows.Count - 1].Cells[e.ColumnIndex].Value);
+                // we want to get the strons cluster of the next cell
+                // provided we are not at the last cell in which case the next cell is null
+                StrongsCluster nextTag = e.ColumnIndex < this.Columns.Count - 1 ? (StrongsCluster)this.Rows[Rows.Count - 1].Cells[e.ColumnIndex + 1].Value : null;
+                // we want to get the strons cluster of the previous cell
+                // provided we are not at the first cell in which case the previous cell is null
+                StrongsCluster prevTag = e.ColumnIndex > 0 ? (StrongsCluster)this.Rows[Rows.Count - 1].Cells[e.ColumnIndex - 1].Value : null;
+                
+                StrongsCluster currentTag = (StrongsCluster)this.Rows[Rows.Count - 1].Cells[e.ColumnIndex].Value;
+                FireRefernceHighlightRequest(currentTag, prevTag,nextTag);
 
             }
             //base.OnCellEnter(e);
@@ -1066,7 +1080,7 @@ namespace BibleTaggingUtil.Editor
                     this[hittest.ColumnIndex, Rows.Count - 1].Selected = true;
                     this.CurrentCell = this[hittest.ColumnIndex, Rows.Count - 1];
                     if (!string.IsNullOrEmpty(((StrongsCluster)this[hittest.ColumnIndex, Rows.Count - 1].Value).ToString()))
-                        FireRefernceHighlightRequest((StrongsCluster)this[hittest.ColumnIndex, Rows.Count - 1].Value);
+                        FireRefernceHighlightRequest((StrongsCluster)this[hittest.ColumnIndex, Rows.Count - 1].Value, null, null);
 
                     this.Focus();
                 }
@@ -1103,7 +1117,7 @@ namespace BibleTaggingUtil.Editor
                 this[targetColumn, Rows.Count - 1].Selected = true;
                 this.CurrentCell = this[targetColumn, Rows.Count - 1];
                 if (!string.IsNullOrEmpty(((StrongsCluster)this[targetColumn, Rows.Count - 1].Value).ToString()))
-                    FireRefernceHighlightRequest((StrongsCluster)this[targetColumn, Rows.Count - 1].Value);
+                    FireRefernceHighlightRequest((StrongsCluster)this[targetColumn, Rows.Count - 1].Value, null, null);
                 
                 this.Focus();
             }
@@ -1198,7 +1212,7 @@ namespace BibleTaggingUtil.Editor
 
         }
 
-        public void FireRefernceHighlightRequest(StrongsCluster tag)
+        public void FireRefernceHighlightRequest(StrongsCluster tag, StrongsCluster prevTag, StrongsCluster nextTag)
         {
             if (this.RefernceHighlightRequest != null)
             {
@@ -1212,7 +1226,7 @@ namespace BibleTaggingUtil.Editor
                             if (this.SelectedCells[0].ColumnIndex > (this.ColumnCount / 2))
                                 firstHalf = false;
                         }
-                        this.RefernceHighlightRequest(this, tag, firstHalf);
+                        this.RefernceHighlightRequest(this, tag, prevTag, nextTag, firstHalf);
                     }
                     catch (Exception ex)
                     {
@@ -1248,7 +1262,7 @@ namespace BibleTaggingUtil.Editor
 
     }
     public delegate void VerseViewChangedEventHandler(object sender, EventArgs e);
-    public delegate void RefernceHighlightRequestEventHandler(object sender, StrongsCluster tag, bool firstHalf);
+    public delegate void RefernceHighlightRequestEventHandler(object sender, StrongsCluster tag, StrongsCluster prevTag, StrongsCluster nextTag, bool firstHalf);
     public delegate void GotoVerseRequestEventHandler(object sender, string reference);
 
     internal class GridAncientWord
@@ -1345,4 +1359,48 @@ namespace BibleTaggingUtil.Editor
 
     }
 
+    internal class GridAncientMorphology
+    {
+        public GridAncientMorphology(List<VerseWord> ancientVerseWord, bool oldTestament, Verse ancientVerse)
+        {
+            AncientVerseWord = ancientVerseWord;
+            AncientVerseSubWord = null;
+            OldTestament = oldTestament;
+            AncientVerse = ancientVerse;
+        }
+
+        public GridAncientMorphology(List<TahotSubWord> ancientVerseSubWord, bool oldTestament, Verse ancientVerse)
+        {
+            AncientVerseWord = null;
+            AncientVerseSubWord = ancientVerseSubWord;
+            OldTestament = oldTestament;
+            AncientVerse = ancientVerse;
+        }
+
+        public List<VerseWord> AncientVerseWord { get; }
+        public List<TahotSubWord> AncientVerseSubWord { get; }
+        public bool OldTestament { get; }
+        public Verse AncientVerse { get; }
+        public override string ToString()
+        {
+            string result = string.Empty;
+            if (AncientVerseWord != null)
+            {
+                foreach (VerseWord w in AncientVerseWord)
+                {
+                    result += (w is null) ? string.Empty : w.Morphology.ToString() + " ";
+                }
+            }
+            else if (AncientVerseSubWord != null)
+            {
+                foreach (TahotSubWord w in AncientVerseSubWord)
+                {
+                    result += (w is null) ? string.Empty : w.Morphology.ToString() + " ";
+                }
+
+            }
+            return result.Trim();
+        }
+
+    }
 }
