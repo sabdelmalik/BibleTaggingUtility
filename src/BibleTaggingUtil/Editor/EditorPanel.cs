@@ -1023,48 +1023,73 @@ namespace BibleTaggingUtil.Editor
                     {
                         if (refTag.ToString().Contains(tags[j]))
                         {
-                            if (isHebrewExtended && (stgRow >= 0 && gmrRow >= 0))
+                            // if either nextTag or prevTag is null, set to strig.Empty
+                            nextTag ??= string.Empty;
+                            prevTag ??= string.Empty;
+                            if (isHebrewExtended && (stgRow >= 0 && gmrRow >= 0) && (nextTag != string.Empty || prevTag != string.Empty))
                             {
                                 // 1. get the STG and GMR values for this column
-                                // 2. if grammar does not start with HS, or nextTag is not null, then simply add this column to the list of cells to highlight
-                                // 3. if grammar Starts with HS,
-                                //    then get the Strongs Number after the dash in STG
-                                // 4. then only if nextTag is the same as Strongs Number in STG,
-                                //    then add the this column to the list of cells to highlight
                                 string stgValue = dgv.Rows[stgRow].Cells[i].Value?.ToString() ?? "";
                                 string gmrValue = dgv.Rows[gmrRow].Cells[i].Value?.ToString() ?? "";
-                                if (!gmrValue.StartsWith("HS") || string.IsNullOrEmpty(nextTag))
+                                // 2. if either STG or GMR is empty,
+                                //    or if both nextTag and prevTag are empty,
+                                //    then simply add this column to the list of cells to highlight
+                                if (string.IsNullOrEmpty(stgValue) || string.IsNullOrEmpty(gmrValue) || (nextTag == string.Empty && prevTag == string.Empty))
                                 {
                                     cells.Add(i);
+                                    continue;
                                 }
+                                // 2. if grammar does not start with HS,  and either nextTag or prevTag is not null, then simply add this column to the list of cells to highlight
+                                if (!gmrValue.StartsWith("HS") && !gmrValue.StartsWith("HR"))
+                                {
+                                    cells.Add(i);
+                                    continue;
+                                }
+                                // 3. grammar Starts with HS,
+                                //    get the Strongs Number after the dash in STG
+                                string stgStrong = "";
+                                int dashIndex = stgValue.IndexOf('-');
+                                if (dashIndex >= 0 && dashIndex < stgValue.Length - 1)
+                                    stgStrong = stgValue.Substring(dashIndex + 1);
                                 else
                                 {
-                                    // get the Strongs Number after the dash in STG
-                                    string stgStrong = "";
-                                    int dashIndex = stgValue.IndexOf('-');
-                                    if (dashIndex >= 0 && dashIndex < stgValue.Length - 1)
-                                        stgStrong = stgValue.Substring(dashIndex + 1);
-                                    else
-                                    {
-                                        // if there is no dash, then we just add the cell to the list of cells to highlight
-                                        cells.Add(i);
-                                        continue;
-                                    }
-                                    // if the last character of stgStrong is a letter, then we remove it
+                                    // if there is no dash, this looks like a formatting error
+                                    // we just add the cell to the list of cells to highlight
+                                    cells.Add(i);
+                                    continue;
+                                }
+                                // 4. if nextTag is not empty check if we should add this column to the cells
+                                if (nextTag != string.Empty)
+                                {
+                                    // if nextTag is multiple tags, then we use the first tag only
+                                    if (nextTag.Contains(" "))
+                                        nextTag = nextTag.Split(' ')[0];
+                                    // if the last character of next is a letter, then we remove it
                                     if (char.IsLetter(nextTag[^1]))
                                         nextTag = nextTag.Substring(0, nextTag.Length - 1);
-
-                                    if (!string.IsNullOrEmpty(nextTag) && stgStrong.Contains(nextTag))
-                                    {
-                                        cells.Add(i);
-                                        continue;
-                                    }
-                                    else if (!string.IsNullOrEmpty(prevTag) && stgStrong.Contains(prevTag))
+                                    if (stgStrong.Contains(nextTag))
                                     {
                                         cells.Add(i);
                                         continue;
                                     }
                                 }
+
+                                // 5. nextTag did not match, let check the prevTag: if it is not empty check if we should add this column to the cells
+                                if (prevTag != string.Empty && gmrValue.StartsWith("HS"))
+                                {
+                                    // if prevTag is multiple tags, then we use the last tag only
+                                    if (prevTag.Contains(" "))
+                                        prevTag = prevTag.Split(' ')[^1];
+                                    // if the last character of prev is a letter, then we remove it
+                                    if (char.IsLetter(prevTag[^1]))
+                                        prevTag = prevTag.Substring(0, prevTag.Length - 1);
+                                    if (stgStrong.Contains(prevTag))
+                                    {
+                                        cells.Add(i);
+                                        continue;
+                                    }
+                                }
+
                             }
                             else
                             {

@@ -136,8 +136,8 @@ namespace BibleTaggingUtil
 
             if (this.Testament == BibleTestament.OT)
             {
-                string[] englishWords = english.Split(new char[] { '/' }, StringSplitOptions.TrimEntries);
-                string[] hebrewWords = ancientWord.Split(new char[] { ' ' }, StringSplitOptions.TrimEntries);
+                string[] englishWords = english.Replace("//", "/").Split(new char[] { '/' }, StringSplitOptions.TrimEntries);
+                string[] hebrewWords = ancientWord.Replace("  ", " ").Split(new char[] { ' ' }, StringSplitOptions.TrimEntries);
                 if (Utils.IsReferenceAramaic(this.Reference) && 
                     englishWords.Length == 2 && 
                     hebrewWords.Length == 2 && 
@@ -149,12 +149,65 @@ namespace BibleTaggingUtil
                         englishWords[1] = "<the>";
                     }
                 }
-                string[] lexicalForms = DictForm.Split(';');
-                string[] glosses = DictGloss.Split(';');
+                string[] lexicalForms = DictForm.Replace(";;", ";").Split(';');
+                string[] glosses = DictGloss.Replace(";;", ";").Split(';');
                 List<MorphologyTag> morphs = GetMorphologyTags(Morphology.ToString());
                 //string[] morphs = morphology.Split('/');
-                string[] transliterations = transliteration.Split(';');
-                string[] rootStrongs = rootStrong.Split(';');
+                string[] transliterations = transliteration.Replace(";;", ";").Split(';');
+                string[] rootStrongs = rootStrong.Replace(";;", ";").Split(';');
+                if (ancientWord.Contains("־"))
+                {
+                    int hebrewWordsCount = hebrewWords.Length;
+                    int indx = -1;
+                    for (int i = 0; i < hebrewWords.Length; i++)
+                    {
+                        if (hebrewWords[i] == "־")
+                        {
+                            indx = i;
+                            break;
+                        }
+                    }
+                    // if we found the maqqef, remove it from the hebrewWords array
+                    if (indx != -1)
+                    {
+                        var temp = new List<string>(hebrewWords);
+                        temp.RemoveAt(indx);
+                        hebrewWords = temp.ToArray();
+
+                        // also remove it from the other arrays if their lengths are the same as hebrewWords
+                        if (lexicalForms.Length == hebrewWordsCount && lexicalForms[indx] == "־")
+                        {
+                            temp = new List<string>(lexicalForms);
+                            temp.RemoveAt(indx);
+                            lexicalForms = temp.ToArray();
+                        }
+                        if (glosses.Length == hebrewWordsCount && glosses[indx] == "link")
+                        {
+                            temp = new List<string>(glosses);
+                            temp.RemoveAt(indx);
+                            glosses = temp.ToArray();
+                        }
+                        if (transliterations.Length == hebrewWordsCount && transliterations[indx] == "-")
+                        {
+                            temp = new List<string>(transliterations);
+                            temp.RemoveAt(indx);
+                            transliterations = temp.ToArray();
+                        }
+                        if (rootStrongs.Length == hebrewWordsCount && rootStrongs[indx] == "H9014")
+                        {
+                            temp = new List<string>(rootStrongs);
+                            temp.RemoveAt(indx);
+                            rootStrongs = temp.ToArray();
+                        }
+                        if (englishWords.Length == hebrewWordsCount && englishWords[indx] == "-")
+                        {
+                            temp = new List<string>(englishWords);
+                            temp.RemoveAt(indx);
+                            englishWords = temp.ToArray();
+                        }
+                    }
+                }
+
                 string[][] arrays = { englishWords, hebrewWords, lexicalForms, glosses, morphs.Select(m => m.Morphology).ToArray(), transliterations, rootStrongs};
                 bool allSameLength = arrays.All(a => a.Length == arrays[0].Length);
                 if(!allSameLength)
@@ -170,18 +223,24 @@ namespace BibleTaggingUtil
                     if (strg.Contains('{'))
                     {
                         isRoot = true;
-                        strg = strg.Replace("{","").Replace("}","");
+                        strg = strg.Replace("{", "").Replace("}", "");
+                        // do we have a positional suffix? e.g. H0935G_A or H0935G_B OR H0935G_a
                         if (this.Strong.ToString().Contains('_'))
                         {
-                            if (this.Strong.Count != 1)
+                            // it is possible to have two roots
+                            // e.g. Gen.30.11#03=Q(K)	בָּ֣א//גָ֑ד	be.//gad	it has come//good fortune	{H0935G}//{H1409}
+                            // iterate through the strongs and find the one that matches the rootStrongs[i] and get its suffix
+                            foreach (StrongsNumber sn in this.Strong.Strongs)
                             {
-                                int x = 0;
-                                throw new Exception("Expected exactly one strong number for verse " + reference);
+                                if (sn.ToString().StartsWith(strg) && sn.ToString().Contains('_'))
+                                {
+                                    string suffix = sn.ToString().Substring(sn.ToString().IndexOf('_'));
+                                    strg += suffix;
+                                    break;
+                                }
                             }
-                            string suffix = this.Strong[0].ToString().Substring(this.Strong[0].ToString().IndexOf('_'));
-                            strg += suffix;
                         }
-                        root = strg;
+                        root += string.IsNullOrEmpty(root) ? strg : " " + strg;
                     }
                     MorphologyTag morph = morphs[i];
                     TahotSubWords.Add(new TahotSubWord(
@@ -206,7 +265,7 @@ namespace BibleTaggingUtil
                     int x = 0;
                     throw new Exception($"Expected a root strong number for word# {wordNumber} of verse {reference}");
                 }
-                // Append the rootto the other etries
+                // Append the root to the other etries
                 if(TahotSubWords.Count > 1)
                 {
                     foreach (TahotSubWord subWord in TahotSubWords)
