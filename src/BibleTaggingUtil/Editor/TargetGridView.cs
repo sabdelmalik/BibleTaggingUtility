@@ -518,7 +518,8 @@ namespace BibleTaggingUtil.Editor
                             //VerseWord aw = verse.AncientVerse.GetWordFromStrong(verseTags[i]);
                             ancientWords[i] = new GridAncientWord(aw, oldTestament, verse.AncientVerse);
                             ancientMeanings[i] = new GridAncientMeaning(aw, oldTestament, verse.AncientVerse);
-                            ancientMorphologies[i] = new GridAncientMorphology(aw, oldTestament, verse.AncientVerse);
+                            if (Properties.TargetBibles.Default.ShowAncientMorphology)
+                                ancientMorphologies[i] = new GridAncientMorphology(aw, oldTestament, verse.AncientVerse);
                         }
                     }
                 }

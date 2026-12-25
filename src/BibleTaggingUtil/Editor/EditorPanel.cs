@@ -1039,8 +1039,8 @@ namespace BibleTaggingUtil.Editor
                                     cells.Add(i);
                                     continue;
                                 }
-                                // 2. if grammar does not start with HS,  and either nextTag or prevTag is not null, then simply add this column to the list of cells to highlight
-                                if (!gmrValue.StartsWith("HS") && !gmrValue.StartsWith("HR"))
+                                // 2. if grammar does not start with HS (suffix), HR (preposition) or HC (conjunction) and either nextTag or prevTag is not null, then simply add this column to the list of cells to highlight
+                                if (!gmrValue.StartsWith("HS") && !gmrValue.StartsWith("HR") && !gmrValue.StartsWith("HC"))
                                 {
                                     cells.Add(i);
                                     continue;
@@ -1061,32 +1061,38 @@ namespace BibleTaggingUtil.Editor
                                 // 4. if nextTag is not empty check if we should add this column to the cells
                                 if (nextTag != string.Empty)
                                 {
-                                    // if nextTag is multiple tags, then we use the first tag only
-                                    if (nextTag.Contains(" "))
-                                        nextTag = nextTag.Split(' ')[0];
-                                    // if the last character of next is a letter, then we remove it
-                                    if (char.IsLetter(nextTag[^1]))
-                                        nextTag = nextTag.Substring(0, nextTag.Length - 1);
-                                    if (stgStrong.Contains(nextTag))
+                                    // if nextTag is multiple tags, we need to check each tag to see if it matches the stgStrong
+                                    string[] nextTags = nextTag.Split(' ');
+                                    foreach (string tag in nextTags)
                                     {
-                                        cells.Add(i);
-                                        continue;
+                                        string tempTag = tag;
+                                        // if the last character of next is a letter, then we remove it
+                                        if (char.IsLetter(tempTag[^1]))
+                                            tempTag = tempTag.Substring(0, tempTag.Length - 1);
+                                        if (stgStrong.Contains(tempTag))
+                                        {
+                                            cells.Add(i);
+                                            break;
+                                        }
                                     }
+                                    continue;
                                 }
-
                                 // 5. nextTag did not match, let check the prevTag: if it is not empty check if we should add this column to the cells
                                 if (prevTag != string.Empty && gmrValue.StartsWith("HS"))
                                 {
-                                    // if prevTag is multiple tags, then we use the last tag only
-                                    if (prevTag.Contains(" "))
-                                        prevTag = prevTag.Split(' ')[^1];
-                                    // if the last character of prev is a letter, then we remove it
-                                    if (char.IsLetter(prevTag[^1]))
-                                        prevTag = prevTag.Substring(0, prevTag.Length - 1);
-                                    if (stgStrong.Contains(prevTag))
+                                    // if prevTag is multiple tags, we need to check each tag to see if it matches the stgStrong
+                                    string[] prevTags = prevTag.Split(' ');
+                                    foreach (string tag in prevTags)
                                     {
-                                        cells.Add(i);
-                                        continue;
+                                        string tempTag = tag;
+                                        // if the last character of prev is a letter, then we remove it
+                                        if (char.IsLetter(tempTag[^1]))
+                                            tempTag = tempTag.Substring(0, tempTag.Length - 1);
+                                        if (stgStrong.Contains(tempTag))
+                                        {
+                                            cells.Add(i);
+                                            break;
+                                        }
                                     }
                                 }
 
