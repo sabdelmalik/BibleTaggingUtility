@@ -119,7 +119,7 @@ namespace BibleTaggingUtil.Editor
         }
 
 
-        #region Context Menue
+        #region Context Menu
 
         private const string MERGE_CONTEXT_MENU = "Merge";
         private const string SWAP_CONTEXT_MENU = "Swap Tags";

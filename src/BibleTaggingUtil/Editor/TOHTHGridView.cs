@@ -596,7 +596,7 @@ namespace BibleTaggingUtil.Editor
                     {
                         int x = 0;
                     }
-                    words.Add(verseWord.Word);
+                    words.Add(verseWord.Transliteration);
                     greek.Add(verseWord.Greek);
                     conjoin.Add(verseWord.ConjoinWord);
                     dictForm.Add(verseWord.DictForm);

@@ -1063,16 +1063,39 @@ namespace BibleTaggingUtil.Editor
                                 {
                                     // if nextTag is multiple tags, we need to check each tag to see if it matches the stgStrong
                                     string[] nextTags = nextTag.Split(' ');
-                                    foreach (string tag in nextTags)
+                                    bool found = false;
+                                    // if tags length is > j +1, we will check each tag to see if it matches the stgStrong
+                                    if (tags.Length > j + 1)
                                     {
-                                        string tempTag = tag;
-                                        // if the last character of next is a letter, then we remove it
-                                        if (char.IsLetter(tempTag[^1]))
-                                            tempTag = tempTag.Substring(0, tempTag.Length - 1);
-                                        if (stgStrong.Contains(tempTag))
+                                        for (int k = j + 1; k < tags.Length; k++)
                                         {
-                                            cells.Add(i);
-                                            break;
+                                            string tempTag = tags[k];
+                                            // if the last character of next is a letter, then we remove it
+                                            if (char.IsLetter(tempTag[^1]))
+                                                tempTag = tempTag.Substring(0, tempTag.Length - 1);
+                                            if (stgStrong.Contains(tempTag))
+                                            {
+                                                found = true;
+                                                cells.Add(i);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (!found)
+                                    {
+                                        foreach (string tag in nextTags)
+                                        {
+                                            string tempTag = tag;
+                                            // if the last character of next is a letter, then we remove it
+                                            if (char.IsLetter(tempTag[^1]))
+                                                tempTag = tempTag.Substring(0, tempTag.Length - 1);
+                                            if (stgStrong.Contains(tempTag))
+                                            {
+                                                found = true;
+                                                cells.Add(i);
+                                                break;
+                                            }
+                                            //if not found, we will check the prevTag below
                                         }
                                     }
                                     continue;
